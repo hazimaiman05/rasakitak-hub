@@ -25,3 +25,15 @@ function check_csrf() {
         exit('Invalid request. Please reload the page.');
     }
 }
+
+// Put at the top of protected pages
+function require_login(...$roles) {
+    if (empty($_SESSION['user_id'])) {
+        header('Location: /rasakitak-hub/login.php');
+        exit;
+    }
+    if ($roles && !in_array($_SESSION['role'], $roles, true)) {
+        http_response_code(403);
+        exit('Access denied.');
+    }
+}
