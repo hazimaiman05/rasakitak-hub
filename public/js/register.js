@@ -14,12 +14,16 @@ const rules = {
 function validate() {
     for (const [name, [pattern, message]] of Object.entries(rules)) {
         const input = form.elements[name];
+        if (!input) continue; // this form doesn't have that field
         const value = name === 'password' ? input.value : input.value.trim();
         input.setCustomValidity(pattern.test(value) ? '' : message);
     }
+
     const confirm = form.elements.confirm;
-    confirm.setCustomValidity(
-        confirm.value === form.elements.password.value ? '' : 'Passwords do not match.');
+    if (confirm) {
+        confirm.setCustomValidity(
+            confirm.value === form.elements.password.value ? '' : 'Passwords do not match.');
+    }
 }
 
 form.addEventListener('input', validate);
