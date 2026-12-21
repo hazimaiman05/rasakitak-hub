@@ -1,3 +1,4 @@
+
 <?php
 
 header('Content-Type: application/json; charset=utf-8');
@@ -112,8 +113,10 @@ try {
     $limit = 3;
 
     // Whitelist allowed sorting options.
+    // Use product ID because the official schema
+    // does not contain a created_at column.
     $sortOptions = [
-        'newest' => 'p.created_at DESC, p.product_id DESC',
+        'newest' => 'p.product_id DESC',
         'price_asc' => 'p.price ASC, p.product_id ASC',
         'price_desc' => 'p.price DESC, p.product_id ASC',
         'name_asc' => 'p.name ASC, p.product_id ASC',
@@ -134,9 +137,6 @@ try {
     $params = [];
 
     if ($search !== '') {
-        $conditions[] =
-            '(p.name LIKE :search1
-              OR p.description LIKE :search2)';
 
         $keyword = strtr($search, [
             '!' => '!!',
@@ -144,7 +144,7 @@ try {
             '_' => '!_'
         ]);
 
-        $conditions[count($conditions) - 1] =
+        $conditions[] =
             "(p.name LIKE :search1 ESCAPE '!'
               OR p.description LIKE :search2 ESCAPE '!')";
 
