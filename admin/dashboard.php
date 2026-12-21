@@ -1,21 +1,56 @@
 <?php
-require_once __DIR__ . '/../includes/security.php';
-require_once __DIR__ . '/../includes/db.php';
-require_login('admin');
+declare(strict_types=1);
 
-$counts = [
-    'products' => (int)$pdo->query("SELECT COUNT(*) FROM products")->fetchColumn(),
-    'categories' => (int)$pdo->query("SELECT COUNT(*) FROM categories")->fetchColumn(),
-    'sellers' => (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role='seller'")->fetchColumn(),
-    'pending' => (int)$pdo->query("SELECT COUNT(*) FROM users WHERE seller_status='pending'")->fetchColumn(),
-];
-$recent = $pdo->query("SELECT a.*, u.full_name FROM audit_log a LEFT JOIN users u ON u.user_id=a.changed_by ORDER BY a.created_at DESC LIMIT 8")->fetchAll();
+require_once __DIR__ . '/auth_guard.php';
+require_admin_page();
+
+require_once __DIR__ . '/../header.php';
 ?>
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin Dashboard | RasaKitak Hub</title><link rel="stylesheet" href="../public/css/bob-admin.css"></head><body>
-<div class="topbar"><strong>RasaKitak Hub</strong><span>Admin workspace</span></div>
-<div class="wrap"><aside class="sidebar"><h2>Admin</h2><a class="active" href="dashboard.php">Dashboard</a><a href="categories.php">Categories</a><a href="products.php">Products</a><a href="audit_log.php">Audit log</a><a href="sellers.php">Seller applications</a><a href="../account.php">My account</a></aside>
-<main class="content"><h1>Admin Dashboard</h1><p class="muted">Manage Sarawak products, categories, stock and prices.</p>
-<div class="stats"><div class="stat"><span>Products</span><b><?= $counts['products'] ?></b></div><div class="stat"><span>Categories</span><b><?= $counts['categories'] ?></b></div><div class="stat"><span>Approved sellers</span><b><?= $counts['sellers'] ?></b></div><div class="stat"><span>Pending applications</span><b><?= $counts['pending'] ?></b></div></div>
-<section class="panel"><div class="panel-head"><h2>Quick actions</h2></div><div class="actions"><a class="btn" href="categories.php">Manage categories</a><a class="btn" href="products.php">Manage products</a><a class="btn secondary" href="audit_log.php">View audit log</a></div></section>
-<section class="panel"><div class="panel-head"><h2>Recent price and stock changes</h2><a href="audit_log.php">View all</a></div><?php if (!$recent): ?><p class="muted">No changes recorded yet.</p><?php else: ?><div class="table-scroll"><table><thead><tr><th>Date</th><th>Product</th><th>Action</th><th>Changed by</th></tr></thead><tbody><?php foreach($recent as $r): ?><tr><td><?= e($r['created_at']) ?></td><td><?= e($r['product_name']) ?></td><td><?= e($r['action']) ?></td><td><?= e($r['full_name'] ?? 'Unknown') ?></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?></section>
-</main></div></body></html>
+<main class="container my-4">
+  <h1>RasaKitak Hub — Admin Dashboard</h1>
+  <div id="dashboard-alert" class="alert alert-danger d-none" role="alert"></div>
+
+  <form id="filter-form" class="row g-2 mb-4">
+    <div class="col-md-3"><input type="date" id="filter-from" class="form-control" value="<?= date('Y-m-d', strtotime('-30 days')) ?>"></div>
+    <div class="col-md-3"><input type="date" id="filter-to" class="form-control" value="<?= date('Y-m-d') ?>"></div>
+    <div class="col-md-3">
+      <select id="filter-status" class="form-select">
+        <option value="">All Statuses</option>
+        <option value="Pending Payment">Pending Payment</option>
+        <option value="Confirmed">Confirmed</option>
+        <option value="Processing">Processing</option>
+        <option value="Completed">Completed</option>
+        <option value="Cancelled">Cancelled</option>
+        <option value="Failed">Failed</option>
+      </select>
+    </div>
+    <div class="col-md-2"><input type="text" id="filter-member" class="form-control" placeholder="Search member"></div>
+    <div class="col-md-1"><button type="submit" class="btn btn-dark w-100">Go</button></div>
+  </form>
+
+  <div class="row g-3 mb-4">
+    <div class="col">Total Sales: <strong id="kpi-sales">RM 0.00</strong></div>
+    <div class="col">Transactions: <strong id="kpi-tx">0</strong></div>
+    <div class="col">Members: <strong id="kpi-members">0</strong></div>
+    <div class="col">Products: <strong id="kpi-products">0</strong></div>
+    <div class="col">Low Stock: <strong id="kpi-low-stock">0</strong></div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-4" style="height:260px;"><canvas id="chart-time"></canvas></div>
+    <div class="col-md-4" style="height:260px;"><canvas id="chart-category"></canvas></div>
+    <div class="col-md-4" style="height:260px;"><canvas id="chart-status"></canvas></div>
+  </div>
+
+  <h2>Seller Sales Summary</h2>
+  <table class="table"><thead><tr><th>Seller</th><th>Units</th><th>Gross Sales</th></tr></thead><tbody id="sellers-body"></tbody></table>
+
+  <h2>Transactions</h2>
+  <table class="table"><thead><tr><th>ID</th><th>Member</th><th>Total</th><th>Status</th><th>Date</th></tr></thead><tbody id="tx-body"></tbody></table>
+
+  <h2>Members</h2>
+  <table class="table"><thead><tr><th>Name</th><th>Email</th><th>Phone</th></tr></thead><tbody id="members-body"></tbody></table>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="/assets/js/admin-dashboard.js"></script>
+<?php require_once __DIR__ . '/../footer.php'; ?>
