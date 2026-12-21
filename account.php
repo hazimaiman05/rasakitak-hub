@@ -5,8 +5,9 @@ require_login();
 <!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>My account</title></head>
+<title>My account</title><link rel="stylesheet" href="/rasakitak-hub/public/css/style.css"></head>
 <body>
+<?php include __DIR__ . '/includes/header.php'; ?>
 <h1>Welcome, <?= e($_SESSION['name']) ?></h1>
 <p>Role: <?= e($_SESSION['role']) ?></p>
 <p><a href="profile.php">Edit profile</a></p>
@@ -16,5 +17,6 @@ require_login();
     <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
     <button>Logout</button>
 </form>
+<?php include __DIR__ . '/includes/footer.php'; ?>
 </body>
 </html>

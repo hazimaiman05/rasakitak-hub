@@ -28,8 +28,9 @@ $pending = $pdo->query("SELECT user_id, full_name, email FROM users
 <!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Seller applications</title></head>
+<title>Seller applications</title><link rel="stylesheet" href="/rasakitak-hub/public/css/style.css"></head>
 <body>
+<?php include __DIR__ . '/../includes/header.php'; ?>
 <h1>Seller applications</h1>
 <?php if (!$pending): ?><p>No pending applications.</p><?php endif; ?>
 <?php foreach ($pending as $p): ?>
@@ -42,5 +43,6 @@ $pending = $pdo->query("SELECT user_id, full_name, email FROM users
     </form>
 <?php endforeach; ?>
 <p><a href="../account.php">Back to my account</a></p>
+<?php include __DIR__ . '/../includes/footer.php'; ?>
 </body>
 </html>
