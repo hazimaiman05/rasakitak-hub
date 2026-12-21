@@ -434,7 +434,39 @@ hr {
                 ) ?>
 
             </p>
+<?php if ((int) $product['stock'] > 0 && !empty($product['is_available'])): ?>
 
+    <form action="cart_actions.php" method="POST">
+
+        <input type="hidden"
+               name="csrf"
+               value="<?= e(csrf_token()) ?>">
+
+        <input type="hidden"
+               name="action"
+               value="add">
+
+        <input type="hidden"
+               name="product_id"
+               value="<?= (int) $product['product_id'] ?>">
+
+        <label for="quantity">Quantity</label>
+
+        <input type="number"
+               id="quantity"
+               name="quantity"
+               value="1"
+               min="1"
+               max="<?= (int) $product['stock'] ?>"
+               required>
+
+        <button type="submit" class="btn">
+            Add to Cart
+        </button>
+
+    </form>
+
+<?php endif; ?>
             <div class="product-actions">
 
                 <a href="catalogue_products.php"
