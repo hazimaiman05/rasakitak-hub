@@ -13,7 +13,7 @@ try {
             JOIN categories c
             ON p.category_id = c.category_id
             WHERE p.is_available = 1
-            ORDER BY p.created_at DESC, p.product_id DESC
+            ORDER BY p.product_id DESC
             LIMIT 4";
 
     $products = $cataloguePdo->query($sql)->fetchAll();

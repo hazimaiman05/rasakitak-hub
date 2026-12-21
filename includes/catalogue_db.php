@@ -1,9 +1,7 @@
+
 <?php
 
 $config = require __DIR__ . '/../config.php';
-
-// Temporary local catalogue database.
-$config['name'] = 'rasakitak_demo';
 
 $cataloguePdo = new PDO(
     "mysql:host={$config['host']};dbname={$config['name']};charset=utf8mb4",
