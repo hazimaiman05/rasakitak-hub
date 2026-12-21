@@ -1,181 +1,95 @@
 <?php
-declare(strict_types=1);
-
-session_start();
-
-require_once DIR . '/includes/security.php';
-require_once DIR . '/includes/catalogue_db.php';
-
+require __DIR__ . '/includes/security.php';   // starts the session
 require_login('member');
+require __DIR__ . '/includes/db.php';
+require_once __DIR__ . '/includes/cart_sync.php';
+require_once __DIR__ . '/includes/order_email.php';
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    http_response_code(405);
-    exit('Method Not Allowed');
-}
+$userId  = (int) $_SESSION['user_id'];
+$methods = ['FPX', 'Card', 'E-wallet'];
+$error   = '';
 
-if (function_exists('verify_csrf_token')) {
-    $token = (string)($_POST['csrf_token'] ?? '');
-    if (!verify_csrf_token($token)) {
-        http_response_code(403);
-        exit('Invalid CSRF token');
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    check_csrf();
+    $method = $_POST['payment_method'] ?? '';
+
+    try {
+        if (!in_array($method, $methods, true)) {
+            throw new RuntimeException('Choose a payment method.');
+        }
+        $pdo->beginTransaction();
+
+        $cartId = sync_cart_to_database($pdo, $userId);
+
+        // Lock the product rows so two buyers cannot take the last unit
+        $stmt = $pdo->prepare('SELECT p.product_id, p.name, p.price, p.stock, p.is_available, ci.quantity
+            FROM cart_items ci JOIN products p ON p.product_id = ci.product_id
+            WHERE ci.cart_id = ? ORDER BY p.product_id FOR UPDATE');
+        $stmt->execute([(int) $cartId]);
+        $items = $stmt->fetchAll();
+        if (!$items) {
+            throw new RuntimeException('Your cart is empty.');
+        }
+
+        $total = 0;
+        foreach ($items as $item) {
+            if (!$item['is_available'] || $item['stock'] < $item['quantity']) {
+                throw new RuntimeException('Not enough stock for ' . $item['name'] . '.');
+            }
+            $total += $item['price'] * $item['quantity'];
+        }
+        $total = number_format($total, 2, '.', '');
+
+        $stmt = $pdo->prepare("INSERT INTO orders (user_id, status, total, delivery_address)
+            SELECT user_id, 'Pending Payment', ?, CONCAT(address, ', ', postcode, ' ', city, ', ', state)
+            FROM users WHERE user_id = ?");
+        $stmt->execute([$total, $userId]);
+        $orderId = (int) $pdo->lastInsertId();
+
+        $addItem = $pdo->prepare('INSERT INTO order_items (order_id, product_id, quantity, unit_price)
+            VALUES (?, ?, ?, ?)');
+        $takeStock = $pdo->prepare('UPDATE products SET stock = stock - ? WHERE product_id = ?');
+        foreach ($items as $item) {
+            $addItem->execute([$orderId, $item['product_id'], $item['quantity'], $item['price']]);
+            $takeStock->execute([$item['quantity'], $item['product_id']]);
+        }
+
+        // Dummy payment: always succeeds
+        $pdo->prepare("INSERT INTO payments (order_id, method, amount, status) VALUES (?, ?, ?, 'Success')")
+            ->execute([$orderId, $method, $total]);
+        $pdo->prepare("UPDATE orders SET status = 'Confirmed' WHERE order_id = ?")->execute([$orderId]);
+        $pdo->prepare('DELETE FROM cart_items WHERE cart_id = ?')->execute([$cartId]);
+
+        $pdo->commit();
+        unset($_SESSION['cart']);
+        send_order_confirmation($pdo, $orderId, $userId);   // a failed email keeps the order
+        header('Location: order_details.php?id=' . $orderId);
+        exit;
+    } catch (PDOException $ex) {   // must come first: it is a kind of RuntimeException
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        error_log('Checkout: ' . $ex->getMessage());
+        $error = 'Checkout failed. Nothing was charged.';
+    } catch (RuntimeException $ex) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        $error = $ex->getMessage();
     }
 }
-
-$userId = (int)($_SESSION['user_id'] ?? 0);
-$method = trim((string)($_POST['payment_method'] ?? 'dummy'));
-if ($method === '') {
-    $method = 'dummy';
-}
-
-if ($userId <= 0) {
-    http_response_code(401);
-    exit('Unauthorized');
-}
-
-if (!isset($pdo) || !($pdo instanceof PDO)) {
-    http_response_code(500);
-    exit('Database connection unavailable');
-}
-
-try {
-$pdo->beginTransaction();
-
-$stmtCart = $pdo->prepare('SELECT cart_id FROM carts WHERE user_id = :user_id FOR UPDATE');
-$stmtCart->execute([':user_id' => $userId]);
-$cart = $stmtCart->fetch(PDO::FETCH_ASSOC);
-
-if (!$cart) {
-    throw new RuntimeException('Cart is empty.');
-}
-
-$cartId = (int)$cart['cart_id'];
-
-$stmtItems = $pdo->prepare('
-    SELECT
-        ci.product_id,
-        ci.quantity,
-        p.name,
-        p.price,
-        p.stock
-    FROM cart_items ci
-    INNER JOIN products p ON p.product_id = ci.product_id
-    WHERE ci.cart_id = :cart_id
-    FOR UPDATE
-');
-$stmtItems->execute([':cart_id' => $cartId]);
-$items = $stmtItems->fetchAll(PDO::FETCH_ASSOC);
-
-if (empty($items)) {
-    throw new RuntimeException('Cart has no items.');
-}
-
-$totalAmount = 0.0;
-foreach ($items as $item) {
-    $qty   = (int)$item['quantity'];
-    $stock = (int)$item['stock'];
-    $price = (float)$item['price'];
-
-    if ($qty <= 0) {
-        throw new RuntimeException('Invalid quantity for product #' . (int)$item['product_id']);
-    }
-    if ($stock < $qty) {
-        throw new RuntimeException('Insufficient stock for ' . (string)$item['name']);
-    }
-    $totalAmount += ($price * $qty);
-}
-
-$totalAmountFormatted = number_format($totalAmount, 2, '.', '');
-
-$stmtOrder = $pdo->prepare('
-    INSERT INTO orders (user_id, total_amount, status)
-    VALUES (:user_id, :total_amount, :status)
-');
-$stmtOrder->execute([
-    ':user_id'      => $userId,
-    ':total_amount' => $totalAmountFormatted,
-    ':status'       => 'pending',
-]);
-$orderId = (int)$pdo->lastInsertId();
-
-$stmtOrderItem = $pdo->prepare('
-    INSERT INTO order_items (order_id, product_id, quantity, unit_price)
-    VALUES (:order_id, :product_id, :quantity, :unit_price)
-');
-$stmtDeductStock = $pdo->prepare('
-    UPDATE products
-    SET stock = stock - :qty
-    WHERE product_id = :product_id AND stock >= :qty
-');
-
-foreach ($items as $item) {
-    $productId = (int)$item['product_id'];
-    $qty       = (int)$item['quantity'];
-    $unitPrice = number_format((float)$item['price'], 2, '.', '');
-
-    $stmtDeductStock->execute([
-        ':qty'        => $qty,
-        ':product_id' => $productId,
-    ]);
-    if ($stmtDeductStock->rowCount() !== 1) {
-        throw new RuntimeException('Stock deduction failed for product #' . $productId);
-    }
-
-    $stmtOrderItem->execute([
-        ':order_id'   => $orderId,
-        ':product_id' => $productId,
-        ':quantity'   => $qty,
-        ':unit_price' => $unitPrice,
-    ]);
-}
-
-$stmtPayment = $pdo->prepare('
-    INSERT INTO payments (order_id, method, amount, status, paid_at)
-    VALUES (:order_id, :method, :amount, :status, CURRENT_TIMESTAMP)
-');
-$stmtPayment->execute([
-    ':order_id' => $orderId,
-    ':method'   => $method,
-    ':amount'   => $totalAmountFormatted,
-    ':status'   => 'paid',
-]);
-
-$stmtUpdateOrder = $pdo->prepare('
-    UPDATE orders
-    SET status = :status
-    WHERE order_id = :order_id
-');
-$stmtUpdateOrder->execute([
-    ':status'   => 'paid',
-    ':order_id' => $orderId,
-]);
-
-$stmtClearCart = $pdo->prepare('DELETE FROM cart_items WHERE cart_id = :cart_id');
-$stmtClearCart->execute([':cart_id' => $cartId]);
-
-$stmtAudit = $pdo->prepare('
-    INSERT INTO audit_log (actor_id, entity_type, entity_id, action, old_value, new_value)
-    VALUES (:actor_id, :entity_type, :entity_id, :action, :old_value, :new_value)
-');
-$stmtAudit->execute([
-    ':actor_id'    => $userId,
-    ':entity_type' => 'order',
-    ':entity_id'   => $orderId,
-    ':action'      => 'checkout_paid',
-    ':old_value'   => 'pending',
-    ':new_value'   => 'paid',
-]);
-
-$pdo->commit();
-
-header('Location: order_success.php?order_id=' . $orderId);
-exit;
-} catch (Throwable $e) {
-if ($pdo->inTransaction()) {
-$pdo->rollBack();
-}
-
-error_log('Checkout failed for user ' . $userId . ': ' . $e->getMessage());
-http_response_code(400);
-echo 'Checkout gagal: ' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8');
-exit;
-}
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkout</title><link rel="stylesheet" href="/rasakitak-hub/public/css/style.css"></head>
+<body>
+<?php include __DIR__ . '/includes/header.php'; ?>
+<h1>Checkout</h1>
+<?php if ($error): ?><p style="color:red"><?= e($error) ?></p><?php endif; ?>
+<form method="post">
+    <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+    <p><label>Payment method (dummy)<br><select name="payment_method">
+        <?php foreach ($methods as $m): ?><option><?= e($m) ?></option><?php endforeach; ?>
+    </select></label></p>
+    <button>Pay now</button>
+</form>
+<?php include __DIR__ . '/includes/footer.php'; ?>
+</body>
+</html>

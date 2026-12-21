@@ -516,7 +516,7 @@ function createProductImage(product) {
     );
 
     const validPath =
-        /^catalogue_images\/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$/i;
+        /^(catalogue_images|public\/uploads\/products)\/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$/i;
 
     if (
         typeof product.image !== 'string' ||
@@ -802,7 +802,12 @@ nextPage.addEventListener('click', function() {
 
 });
 
-// Load products when page opens.
+// Load products when page opens, using ?category= from the home page.
+const chosen = new URLSearchParams(location.search).get('category');
+const categoryBox = document.getElementById('category');
+if ([...categoryBox.options].some(option => option.value === chosen)) {
+    categoryBox.value = chosen;
+}
 applyFilters();
 
 </script>

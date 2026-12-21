@@ -34,7 +34,8 @@ function require_login(...$roles) {
     }
 
     // Read the current role, in case an admin changed it
-    require __DIR__ . '/db.php';
+    global $pdo;
+    require_once __DIR__ . '/db.php';
     $stmt = $pdo->prepare('SELECT role FROM users WHERE user_id = ?');
     $stmt->execute([$_SESSION['user_id']]);
     $role = $stmt->fetchColumn();

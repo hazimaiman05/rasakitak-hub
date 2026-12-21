@@ -127,7 +127,7 @@ foreach ($items as $item) {
                         $image = $item['image'] ?? '';
 
                         $validImage = preg_match(
-                            '~^catalogue_images/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$~i',
+                            '~^(catalogue_images|public/uploads/products)/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$~i',
                             $image
                         ) && is_file(__DIR__ . '/' . $image);
                         ?>
@@ -278,17 +278,7 @@ foreach ($items as $item) {
 
                 <?php elseif ($_SESSION['role'] === 'member'): ?>
 
-    <form action="checkout.php" method="POST">
-
-        <input type="hidden"
-               name="csrf"
-               value="<?= e(csrf_token()) ?>">
-
-        <button type="submit" class="cart-btn">
-            Proceed to Checkout
-        </button>
-
-    </form>
+    <a href="checkout.php" class="cart-btn">Proceed to Checkout</a>
 
 <?php else: ?>
 
