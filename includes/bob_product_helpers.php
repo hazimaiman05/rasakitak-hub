@@ -12,7 +12,8 @@ function bob_validate_product(PDO $pdo, bool $isSeller, int $userId): array {
     $categoryId = filter_input(INPUT_POST, 'category_id', FILTER_VALIDATE_INT);
     $priceRaw = trim((string)($_POST['price'] ?? ''));
     $stockRaw = trim((string)($_POST['stock'] ?? ''));
-    if ($name === '' || $description === '') throw new RuntimeException('Name and description are required.');
+    if (mb_strlen($name) < 3) throw new RuntimeException('Name must be 3 to 100 characters.');
+    if (mb_strlen($description) < 20) throw new RuntimeException('Description must be 20 to 1000 characters.');
     if (!$categoryId || $categoryId < 1) throw new RuntimeException('Please select a valid category.');
     if (!preg_match('/^(?:0|[1-9]\d{0,4})(?:\.\d{1,2})?$/', $priceRaw)) throw new RuntimeException('Price must be a positive amount with up to 2 decimal places.');
     $price = (float)$priceRaw;
@@ -39,7 +40,7 @@ function bob_upload_image(?string $oldImage = null): ?string {
     if (!is_dir($dir) && !mkdir($dir, 0755, true)) throw new RuntimeException('Cannot create upload directory.');
     $filename = bin2hex(random_bytes(16)).'.'.$allowed[$mime];
     if (!move_uploaded_file($f['tmp_name'], $dir.'/'.$filename)) throw new RuntimeException('Could not save uploaded image.');
-    return $filename;
+    return 'public/uploads/products/' . $filename;
 }
 function bob_record_product_audit(PDO $pdo, int $userId, int $productId, string $productName, string $action, ?float $oldPrice, ?float $newPrice, ?int $oldStock, ?int $newStock): void {
     $stmt = $pdo->prepare('INSERT INTO audit_logs (changed_by, product_id, product_name, action, old_price, new_price, old_stock, new_stock) VALUES (?,?,?,?,?,?,?,?)');

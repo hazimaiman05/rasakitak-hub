@@ -62,7 +62,7 @@ function send_order_confirmation($pdo, $orderId, $userId) {
         $headers = "From: no-reply@rasakitak.example\r\n";
         $headers .= "Content-Type: text/plain; charset=UTF-8\r\n";
 
-        $sent = mail($email, $subject, $message, $headers);
+        $sent = @mail($email, $subject, $message, $headers);
 
         if (!$sent) {
             error_log(

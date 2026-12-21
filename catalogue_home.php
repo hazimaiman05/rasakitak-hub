@@ -26,7 +26,7 @@ try {
 function validCatalogueImage($path) {
     return is_string($path)
         && preg_match(
-            '~^catalogue_images/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$~i',
+            '~^(catalogue_images|public/uploads/products)/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$~i',
             $path
         )
         && is_file(__DIR__ . '/' . $path);

@@ -8,7 +8,7 @@ $error = '';
 function validImage($image) {
     return is_string($image)
         && preg_match(
-            '~^catalogue_images/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$~i',
+            '~^(catalogue_images|public/uploads/products)/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$~i',
             $image
         )
         && is_file(__DIR__ . '/' . $image);
