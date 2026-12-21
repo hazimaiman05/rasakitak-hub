@@ -1,4 +1,7 @@
+<<<<<<< HEAD
 -- RasaKitak Hub: database name is rasakitak
+=======
+>>>>>>> main
 CREATE TABLE users (
     user_id       INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     full_name     VARCHAR(100) NOT NULL,
