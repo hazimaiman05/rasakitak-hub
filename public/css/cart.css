@@ -1,0 +1,35 @@
+/* Empty shopping cart */
+.cart-empty {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 50px 24px;
+    text-align: center;
+    box-shadow: 0 6px 18px #5c1a1b1a;
+    border-bottom: 6px solid var(--gold);
+}
+
+.cart-icon {
+    font-size: 64px;
+    margin-bottom: 16px;
+}
+
+.cart-empty h2 {
+    color: var(--dark);
+    font-family: Georgia, serif;
+}
+
+.cart-empty p {
+    color: #666;
+    margin-bottom: 24px;
+}
+
+/* Mobile layout */
+@media (max-width: 600px) {
+    .cart-empty {
+        padding: 32px 16px;
+    }
+
+    .cart-icon {
+        font-size: 48px;
+    }
+}

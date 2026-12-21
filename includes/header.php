@@ -2,6 +2,7 @@
     <a class="brand" href="/rasakitak-hub/index.php"><img src="/rasakitak-hub/public/img/mark.png" alt=""><span>Rasa<span>Kitak</span></span></a>
     <nav>
         <a href="/rasakitak-hub/index.php">Home</a>
+        <a href="/rasakitak-hub/cart.php">Cart</a>
         <?php if (!empty($_SESSION['user_id'])): ?>
             <a href="/rasakitak-hub/account.php">My account</a>
         <?php else: ?>
