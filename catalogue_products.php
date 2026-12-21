@@ -1,4 +1,7 @@
+
 <?php
+require_once __DIR__ . '/includes/security.php';
+
 $categories = [];
 $error = '';
 
@@ -11,17 +14,9 @@ try {
         ORDER BY name ASC
     ")->fetchAll();
 
-} catch (Throwable $e) {
-    error_log($e->getMessage());
+} catch (Throwable $ex) {
+    error_log($ex->getMessage());
     $error = 'Unable to load categories.';
-}
-
-function escape($value) {
-    return htmlspecialchars(
-        (string) $value,
-        ENT_QUOTES,
-        'UTF-8'
-    );
 }
 ?>
 <!DOCTYPE html>
@@ -29,116 +24,140 @@ function escape($value) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
 <title>Products | RasaKitak Hub</title>
 
+<link rel="stylesheet"
+      href="/rasakitak-hub/public/css/style.css">
+
 <style>
-* { box-sizing: border-box; }
-
-body {
-    margin: 0;
-    font-family: Arial, sans-serif;
-    background: #faf7f2;
-    color: #26352c;
-}
-
-nav {
-    background: #214e34;
-    color: white;
-    padding: 20px 6%;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 15px;
-}
-
-.logo {
-    font-size: 25px;
-    font-weight: bold;
-}
-
-nav a {
-    color: white;
-    text-decoration: none;
-    margin-right: 15px;
-}
-
-.heading {
-    background: #e9dfc9;
-    padding: 40px 20px;
-    text-align: center;
-}
-
-.container {
+main {
     max-width: 1200px;
-    margin: auto;
-    padding: 30px 20px;
+}
+
+.catalogue-heading {
+    background: var(--red);
+    color: white;
+    padding: 32px 20px;
+    text-align: center;
+    border-radius: 20px;
+    margin-bottom: 28px;
+    border-bottom: 6px solid var(--gold);
+}
+
+.catalogue-heading h1 {
+    color: white;
+    margin: 0 0 10px;
+}
+
+.catalogue-heading p {
+    margin: 0;
+}
+
+.catalogue-heading a {
+    display: inline-block;
+    color: var(--gold);
+    margin-top: 12px;
 }
 
 .filters {
-    background: white;
+    background: var(--card);
+    max-width: none;
+    width: 100%;
+    margin: 0 0 28px;
     padding: 24px;
-    border-radius: 12px;
+    border-radius: 14px;
     display: grid;
     grid-template-columns:
         repeat(auto-fit, minmax(160px, 1fr));
-    gap: 15px;
-    box-shadow: 0 3px 12px #00000012;
+    gap: 16px;
+    border-top: 6px solid var(--red);
+    box-shadow: 0 8px 24px #5c1a1b1f;
 }
 
-label {
+.filters > div {
+    min-width: 0;
+}
+
+.filters label {
     display: block;
     font-size: 14px;
-    font-weight: bold;
+    font-weight: 600;
     margin-bottom: 8px;
+    color: var(--dark);
 }
 
-input, select, button {
+.filters input,
+.filters select {
     width: 100%;
     padding: 12px;
     font-size: 14px;
-    border: 1px solid #ccc;
-    border-radius: 7px;
+    border: 1px solid #d8c9b4;
+    border-radius: 8px;
 }
 
-button, .btn {
-    background: #214e34;
+.filters input:focus,
+.filters select:focus {
+    outline: 3px solid var(--gold);
+    border-color: var(--red);
+}
+
+.actions {
+    display: flex;
+    gap: 12px;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+}
+
+.actions button {
+    flex: 1;
+    min-width: 130px;
+}
+
+button,
+.btn {
+    background: var(--red);
     color: white;
     border: none;
     cursor: pointer;
     text-decoration: none;
     padding: 12px 20px;
-    border-radius: 7px;
+    border-radius: 30px;
+    font-size: 14px;
+    font-weight: 600;
 }
 
-.btn {
-    display: block;
-    text-align: center;
-    margin-top: auto;
-}
-
-button:hover:not(:disabled), .btn:hover {
-    background: #163a26;
+button:hover:not(:disabled),
+.btn:hover {
+    background: var(--dark);
 }
 
 button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+    transform: none;
 }
 
 .reset {
-    background: #e3eadf;
-    color: #214e34;
+    background: var(--gold);
+    color: var(--ink);
 }
 
 .reset:hover:not(:disabled) {
-    background: #ccd9c7;
+    background: #e6b200;
 }
 
-.actions {
-    display: flex;
-    gap: 10px;
-    grid-column: 1 / -1;
+.section-title {
+    font-family: Georgia, serif;
+    color: var(--dark);
+    text-align: center;
+    margin-top: 28px;
+}
+
+#resultCount {
+    text-align: center;
+    color: var(--dark);
+    font-weight: 600;
 }
 
 .products {
@@ -150,12 +169,18 @@ button:disabled {
 }
 
 .card {
-    background: white;
-    border-radius: 12px;
+    background: var(--card);
+    border-radius: 14px;
     overflow: hidden;
-    box-shadow: 0 3px 12px #00000012;
+    border-bottom: 6px solid var(--gold);
+    box-shadow: 0 6px 18px #5c1a1b1a;
     display: flex;
     flex-direction: column;
+    transition: transform 0.2s;
+}
+
+.card:hover {
+    transform: translateY(-4px);
 }
 
 .product-image {
@@ -167,7 +192,8 @@ button:disabled {
 
 .placeholder {
     height: 200px;
-    background: #e3eadf;
+    background: #f3e5ce;
+    color: var(--dark);
     display: flex;
     justify-content: center;
     align-items: center;
@@ -181,15 +207,31 @@ button:disabled {
     overflow-wrap: anywhere;
 }
 
+.card-body h3 {
+    color: var(--dark);
+    margin: 10px 0;
+}
+
+.card-body p {
+    margin: 8px 0;
+}
+
 .category {
     font-size: 13px;
-    color: #65736a;
+    color: var(--dark);
+    font-weight: 600;
 }
 
 .price {
-    color: #214e34;
+    color: var(--red);
     font-size: 22px;
     font-weight: bold;
+}
+
+.card-body .btn {
+    display: block;
+    text-align: center;
+    margin-top: auto;
 }
 
 .message {
@@ -203,15 +245,16 @@ button:disabled {
 
 .error {
     color: #a00000;
-    background: #ffe4e4;
+    background: #fdeaea;
     padding: 15px;
-    border-radius: 8px;
+    border-radius: 10px;
 }
 
 .pagination {
     display: flex;
     align-items: center;
     justify-content: center;
+    flex-wrap: wrap;
     gap: 15px;
     margin: 30px 0;
 }
@@ -220,142 +263,218 @@ button:disabled {
     width: auto;
 }
 
-footer {
-    background: #214e34;
-    color: white;
+#pageInfo {
+    color: var(--dark);
+    font-weight: 600;
+}
+
+.catalogue-navigation {
     text-align: center;
-    padding: 25px;
+    margin: 24px 0;
+}
+
+@media (max-width: 600px) {
+    main {
+        padding: 20px 15px;
+    }
+
+    .filters {
+        grid-template-columns: 1fr;
+        padding: 16px;
+    }
+
+    .products {
+        grid-template-columns: 1fr;
+    }
+
+    .actions {
+        flex-direction: column;
+    }
+
+    .actions button {
+        width: 100%;
+    }
+
+    .catalogue-heading {
+        padding: 24px 16px;
+    }
+
+    .pagination {
+        gap: 8px;
+    }
+
+    .pagination button {
+        padding: 10px 15px;
+    }
 }
 </style>
 </head>
 
 <body>
 
-<nav>
-    <div class="logo">RasaKitak Hub</div>
+<?php include __DIR__ . '/includes/header.php'; ?>
 
-    <div>
-        <a href="catalogue_home.php">Home</a>
-        <a href="catalogue_products.php">Products</a>
-        <a href="login.php">Login</a>
-        <a href="register.php">Register</a>
-    </div>
-</nav>
+<section class="catalogue-heading">
 
-<section class="heading">
     <h1>Explore Our Products</h1>
+
     <p>Discover authentic Sarawak delicacies.</p>
+
+    <a href="catalogue_home.php">
+        Back to Catalogue Home
+    </a>
+
 </section>
 
-<main class="container">
+<?php if ($error !== ''): ?>
 
-    <?php if ($error): ?>
-        <p class="error"><?= escape($error) ?></p>
-    <?php endif; ?>
-
-    <form id="filterForm" class="filters">
-
-        <div>
-            <label for="search">Search Products</label>
-
-            <input type="search"
-                   id="search"
-                   name="search"
-                   maxlength="100"
-                   placeholder="Search products...">
-        </div>
-
-        <div>
-            <label for="category">Category</label>
-
-            <select id="category" name="category">
-
-                <option value="">All Categories</option>
-
-                <?php foreach ($categories as $category): ?>
-
-                    <option value="<?= (int) $category['category_id'] ?>">
-                        <?= escape($category['name']) ?>
-                    </option>
-
-                <?php endforeach; ?>
-
-            </select>
-        </div>
-
-        <div>
-            <label for="minPrice">Minimum Price (RM)</label>
-
-            <input type="number"
-                   id="minPrice"
-                   name="min_price"
-                   min="0"
-                   max="99999.99"
-                   step="0.01"
-                   placeholder="0.00">
-        </div>
-
-        <div>
-            <label for="maxPrice">Maximum Price (RM)</label>
-
-            <input type="number"
-                   id="maxPrice"
-                   name="max_price"
-                   min="0"
-                   max="99999.99"
-                   step="0.01"
-                   placeholder="100.00">
-        </div>
-
-        <div>
-            <label for="sort">Sort By</label>
-
-            <select id="sort" name="sort">
-                <option value="newest">Newest</option>
-                <option value="price_asc">Price: Low to High</option>
-                <option value="price_desc">Price: High to Low</option>
-                <option value="name_asc">Name: A to Z</option>
-                <option value="name_desc">Name: Z to A</option>
-            </select>
-        </div>
-
-        <div class="actions">
-            <button type="submit">Search & Filter</button>
-            <button type="reset" class="reset">Reset</button>
-        </div>
-
-    </form>
-
-    <h2>Available Products</h2>
-
-    <p id="resultCount" aria-live="polite"></p>
-
-    <div id="statusMessage" class="message" role="status">
-        Loading products...
+    <div class="error">
+        <?= e($error) ?>
     </div>
 
-    <div id="productGrid" class="products"></div>
+<?php endif; ?>
 
-    <div class="pagination">
+<form id="filterForm" class="filters">
 
-        <button id="prevPage" type="button" disabled>
-            Previous
+    <div>
+        <label for="search">Search Products</label>
+
+        <input type="search"
+               id="search"
+               name="search"
+               maxlength="100"
+               placeholder="Search products...">
+    </div>
+
+    <div>
+        <label for="category">Category</label>
+
+        <select id="category" name="category">
+
+            <option value="">All Categories</option>
+
+            <?php foreach ($categories as $category): ?>
+
+                <option value="<?= (int) $category['category_id'] ?>">
+                    <?= e($category['name']) ?>
+                </option>
+
+            <?php endforeach; ?>
+
+        </select>
+    </div>
+
+    <div>
+        <label for="minPrice">Minimum Price (RM)</label>
+
+        <input type="number"
+               id="minPrice"
+               name="min_price"
+               min="0"
+               max="99999.99"
+               step="0.01"
+               placeholder="0.00">
+    </div>
+
+    <div>
+        <label for="maxPrice">Maximum Price (RM)</label>
+
+        <input type="number"
+               id="maxPrice"
+               name="max_price"
+               min="0"
+               max="99999.99"
+               step="0.01"
+               placeholder="100.00">
+    </div>
+
+    <div>
+        <label for="sort">Sort By</label>
+
+        <select id="sort" name="sort">
+
+            <option value="newest">
+                Newest
+            </option>
+
+            <option value="price_asc">
+                Price: Low to High
+            </option>
+
+            <option value="price_desc">
+                Price: High to Low
+            </option>
+
+            <option value="name_asc">
+                Name: A to Z
+            </option>
+
+            <option value="name_desc">
+                Name: Z to A
+            </option>
+
+        </select>
+    </div>
+
+    <div class="actions">
+
+        <button type="submit">
+            Search &amp; Filter
         </button>
 
-        <span id="pageInfo">Page 1</span>
-
-        <button id="nextPage" type="button" disabled>
-            Next
+        <button type="reset" class="reset">
+            Reset
         </button>
 
     </div>
 
-</main>
+</form>
 
-<footer>
-    &copy; <?= date('Y') ?> RasaKitak Hub.
-    All rights reserved.
-</footer>
+<h2 class="section-title">
+    Available Products
+</h2>
+
+<p id="resultCount" aria-live="polite"></p>
+
+<div id="statusMessage"
+     class="message"
+     role="status">
+
+    Loading products...
+
+</div>
+
+<div id="productGrid" class="products"></div>
+
+<div class="pagination">
+
+    <button id="prevPage"
+            type="button"
+            disabled>
+        Previous
+    </button>
+
+    <span id="pageInfo">
+        Page 1
+    </span>
+
+    <button id="nextPage"
+            type="button"
+            disabled>
+        Next
+    </button>
+
+</div>
+
+<div class="catalogue-navigation">
+
+    <a class="btn" href="catalogue_home.php">
+        Back to Catalogue Home
+    </a>
+
+</div>
+
+<?php include __DIR__ . '/includes/footer.php'; ?>
 
 <script>
 
@@ -430,11 +549,17 @@ function renderProducts(products) {
 
     products.forEach(product => {
 
-        const card = createElement('article', 'card');
+        const card = createElement(
+            'article',
+            'card'
+        );
 
         const image = createProductImage(product);
 
-        const body = createElement('div', 'card-body');
+        const body = createElement(
+            'div',
+            'card-body'
+        );
 
         const category = createElement(
             'span',
@@ -488,6 +613,7 @@ function renderProducts(products) {
         card.append(image, body);
 
         productGrid.appendChild(card);
+
     });
 }
 
@@ -499,18 +625,24 @@ async function loadProducts(page = 1) {
     }
 
     const controller = new AbortController();
+
     activeRequest = controller;
 
     statusMessage.className = 'message';
-    statusMessage.textContent = 'Loading products...';
+
+    statusMessage.textContent =
+        'Loading products...';
 
     productGrid.replaceChildren();
+
     resultCount.textContent = '';
 
     prevPage.disabled = true;
     nextPage.disabled = true;
 
-    const params = new URLSearchParams(appliedFilters);
+    const params = new URLSearchParams(
+        appliedFilters
+    );
 
     params.set('page', page);
 
@@ -532,19 +664,25 @@ async function loadProducts(page = 1) {
         }
 
         if (!response.ok || !data.success) {
+
             throw new Error(
-                data.message || 'Unable to load products.'
+                data.message ||
+                'Unable to load products.'
             );
+
         }
 
         currentPage = data.pagination.page;
+
         totalPages = data.pagination.total_pages;
 
         resultCount.textContent =
-            data.pagination.total + ' product(s) found';
+            data.pagination.total +
+            ' product(s) found';
 
         pageInfo.textContent =
-            'Page ' + currentPage + ' of ' + totalPages;
+            'Page ' + currentPage +
+            ' of ' + totalPages;
 
         if (data.products.length === 0) {
 
@@ -556,10 +694,13 @@ async function loadProducts(page = 1) {
             statusMessage.textContent = '';
 
             renderProducts(data.products);
+
         }
 
         prevPage.disabled = currentPage <= 1;
-        nextPage.disabled = currentPage >= totalPages;
+
+        nextPage.disabled =
+            currentPage >= totalPages;
 
     } catch (error) {
 
@@ -572,13 +713,16 @@ async function loadProducts(page = 1) {
 
         productGrid.replaceChildren();
 
-        statusMessage.className = 'message error';
+        statusMessage.className =
+            'message error';
 
         statusMessage.textContent =
             'Error: ' + error.message;
 
         resultCount.textContent = '';
-        pageInfo.textContent = 'Page unavailable';
+
+        pageInfo.textContent =
+            'Page unavailable';
 
         prevPage.disabled = true;
         nextPage.disabled = true;
@@ -588,9 +732,12 @@ async function loadProducts(page = 1) {
         if (activeRequest === controller) {
             activeRequest = null;
         }
+
     }
+
 }
 
+// Apply search, filters and sorting.
 function applyFilters() {
 
     if (!form.reportValidity()) {
@@ -602,42 +749,60 @@ function applyFilters() {
     );
 
     loadProducts(1);
+
 }
 
+// Submit search and filters.
 form.addEventListener('submit', function(event) {
 
     event.preventDefault();
 
     applyFilters();
+
 });
 
+// Reset filters.
 form.addEventListener('reset', function() {
 
     setTimeout(function() {
+
         applyFilters();
+
     }, 0);
+
 });
 
+// Automatically apply category filter.
 document.getElementById('category')
     .addEventListener('change', applyFilters);
 
+// Automatically apply sorting.
 document.getElementById('sort')
     .addEventListener('change', applyFilters);
 
+// Previous page.
 prevPage.addEventListener('click', function() {
 
     if (currentPage > 1) {
+
         loadProducts(currentPage - 1);
+
     }
+
 });
 
+// Next page.
 nextPage.addEventListener('click', function() {
 
     if (currentPage < totalPages) {
+
         loadProducts(currentPage + 1);
+
     }
+
 });
 
+// Load products when page opens.
 applyFilters();
 
 </script>

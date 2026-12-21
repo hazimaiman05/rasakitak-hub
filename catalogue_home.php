@@ -1,315 +1,271 @@
+
 <?php
+require_once __DIR__ . '/includes/security.php';
+
 $products = [];
 $error = '';
 
 try {
     require __DIR__ . '/includes/catalogue_db.php';
 
-    $products = $cataloguePdo->query("
-        SELECT p.*, c.name AS category_name
-        FROM products p
-        JOIN categories c
+    $sql = "SELECT p.*, c.name AS category_name
+            FROM products p
+            JOIN categories c
             ON p.category_id = c.category_id
-        WHERE p.is_available = 1
-        ORDER BY p.created_at DESC, p.product_id DESC
-        LIMIT 4
-    ")->fetchAll();
+            WHERE p.is_available = 1
+            ORDER BY p.created_at DESC, p.product_id DESC
+            LIMIT 4";
 
-} catch (Throwable $e) {
-    error_log($e->getMessage());
-    $error = 'Unable to load products.';
+    $products = $cataloguePdo->query($sql)->fetchAll();
+
+} catch (PDOException $ex) {
+    error_log($ex->getMessage());
+    $error = 'Unable to load products. Please try again later.';
 }
 
-function escape($value) {
-    return htmlspecialchars(
-        (string) $value,
-        ENT_QUOTES,
-        'UTF-8'
-    );
-}
-
-function validImage($image) {
-    return is_string($image)
+function validCatalogueImage($path) {
+    return is_string($path)
         && preg_match(
             '~^catalogue_images/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$~i',
-            $image
+            $path
         )
-        && is_file(__DIR__ . '/' . $image);
+        && is_file(__DIR__ . '/' . $path);
 }
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RasaKitak Hub | Home</title>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
 
-<style>
-* { box-sizing: border-box; }
+    <title>Product Catalogue | RasaKitak Hub</title>
 
-body {
-    margin: 0;
-    font-family: Arial, sans-serif;
-    background: #faf7f2;
-    color: #26352c;
-}
+    <link rel="stylesheet"
+          href="/rasakitak-hub/public/css/style.css">
 
-nav {
-    background: #214e34;
-    color: white;
-    padding: 20px 6%;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 15px;
-}
+    <style>
+        .catalogue-hero {
+            background: var(--red);
+            color: white;
+            padding: 40px 24px;
+            border-radius: 20px;
+            text-align: center;
+            margin-bottom: 32px;
+        }
 
-.logo {
-    font-size: 25px;
-    font-weight: bold;
-}
+        .catalogue-hero img {
+            width: 100%;
+            max-width: 340px;
+        }
 
-nav a {
-    color: white;
-    text-decoration: none;
-    margin-right: 15px;
-}
+        .catalogue-hero h1 {
+            color: white;
+            margin: 16px 0 8px;
+        }
 
-.hero {
-    background: #e9dfc9;
-    padding: 75px 8%;
-    text-align: center;
-}
+        .catalogue-hero .btn {
+            background: var(--gold);
+            color: var(--ink);
+            margin-top: 12px;
+        }
 
-.hero h1 {
-    font-size: clamp(32px, 5vw, 48px);
-    margin: 0 0 20px;
-}
+        .catalogue-heading {
+            font-family: Georgia, serif;
+            color: var(--dark);
+            text-align: center;
+            margin-bottom: 24px;
+        }
 
-.hero p {
-    font-size: 18px;
-    line-height: 1.6;
-}
+        .catalogue-grid {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
 
-.btn {
-    display: inline-block;
-    background: #214e34;
-    color: white;
-    padding: 12px 22px;
-    border-radius: 8px;
-    text-decoration: none;
-    text-align: center;
-}
+        .catalogue-card {
+            background: white;
+            border-radius: 14px;
+            overflow: hidden;
+            border-bottom: 5px solid var(--gold);
+            box-shadow: 0 6px 18px #5c1a1b1a;
+            display: flex;
+            flex-direction: column;
+        }
 
-.btn:hover {
-    background: #163a26;
-}
+        .catalogue-image {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+        }
 
-.container {
-    max-width: 1200px;
-    margin: auto;
-    padding: 40px 20px;
-}
+        .catalogue-placeholder {
+            height: 180px;
+            background: #f3e5ce;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--dark);
+        }
 
-.products {
-    display: grid;
-    grid-template-columns:
-        repeat(auto-fit, minmax(220px, 1fr));
-    gap: 20px;
-}
+        .catalogue-content {
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
 
-.card {
-    background: white;
-    border-radius: 12px;
-    overflow: hidden;
-    box-shadow: 0 3px 12px #00000012;
-    display: flex;
-    flex-direction: column;
-}
+        .catalogue-category {
+            font-size: 12px;
+            color: var(--dark);
+            font-weight: 600;
+        }
 
-.product-image {
-    width: 100%;
-    height: 200px;
-    object-fit: cover;
-    display: block;
-}
+        .catalogue-content h3 {
+            margin: 8px 0;
+            color: var(--dark);
+        }
 
-.placeholder {
-    height: 200px;
-    background: #e3eadf;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #526758;
-}
+        .catalogue-price {
+            font-size: 20px;
+            font-weight: bold;
+            color: var(--red);
+            margin: 12px 0;
+        }
 
-.card-body {
-    padding: 20px;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    overflow-wrap: anywhere;
-}
+        .catalogue-content .btn {
+            margin-top: auto;
+            text-align: center;
+            padding: 10px 16px;
+        }
 
-.card-body .btn {
-    margin-top: auto;
-}
+        .catalogue-actions {
+            text-align: center;
+            margin: 30px 0;
+        }
 
-.category {
-    font-size: 13px;
-    color: #65736a;
-}
+        .catalogue-error {
+            padding: 16px;
+            background: #fdeaea;
+            color: var(--dark);
+            border-radius: 10px;
+            text-align: center;
+        }
 
-.price {
-    font-size: 22px;
-    font-weight: bold;
-    color: #214e34;
-}
+        @media (max-width: 480px) {
+            .catalogue-grid {
+                grid-template-columns: 1fr;
+            }
 
-.stock {
-    font-size: 14px;
-}
-
-.error {
-    padding: 15px;
-    background: #ffe4e4;
-    color: #a00000;
-}
-
-.view-all {
-    text-align: center;
-    margin-top: 30px;
-}
-
-footer {
-    background: #214e34;
-    color: white;
-    text-align: center;
-    padding: 25px;
-}
-</style>
+            .catalogue-hero {
+                padding: 24px 16px;
+            }
+        }
+    </style>
 </head>
 
 <body>
 
-<nav>
-    <div class="logo">RasaKitak Hub</div>
+<?php include __DIR__ . '/includes/header.php'; ?>
 
-    <div>
-        <a href="catalogue_home.php">Home</a>
-        <a href="catalogue_products.php">Products</a>
-        <a href="login.php">Login</a>
-        <a href="register.php">Register</a>
-    </div>
-</nav>
+<section class="catalogue-hero">
 
-<section class="hero">
+    <img src="/rasakitak-hub/public/img/logo.png"
+         alt="RasaKitak Hub">
 
-    <h1>Discover the Taste of Sarawak</h1>
+    <h1>Discover Authentic Sarawak Products</h1>
 
     <p>
-        Explore authentic local delicacies
-        and traditional Sarawak products.
+        Explore traditional cakes, local coffee,
+        Sarawak pepper and delicious local delicacies.
     </p>
 
-    <a href="catalogue_products.php" class="btn">
+    <a class="btn" href="catalogue_products.php">
         Explore Products
     </a>
 
 </section>
 
-<main class="container">
+<h2 class="catalogue-heading">Featured Products</h2>
 
-    <h2>Featured Products</h2>
+<?php if ($error !== ''): ?>
 
-    <?php if ($error): ?>
-
-        <p class="error">
-            <?= escape($error) ?>
-        </p>
-
-    <?php elseif (empty($products)): ?>
-
-        <p>No products available at the moment.</p>
-
-    <?php else: ?>
-
-        <div class="products">
-
-            <?php foreach ($products as $product): ?>
-
-                <article class="card">
-
-                    <?php if (validImage($product['image'])): ?>
-
-                        <img
-                            class="product-image"
-                            src="<?= escape($product['image']) ?>"
-                            alt="<?= escape($product['name']) ?>"
-                            loading="lazy">
-
-                    <?php else: ?>
-
-                        <div class="placeholder">
-                            Product Image
-                        </div>
-
-                    <?php endif; ?>
-
-                    <div class="card-body">
-
-                        <span class="category">
-                            <?= escape($product['category_name']) ?>
-                        </span>
-
-                        <h3>
-                            <?= escape($product['name']) ?>
-                        </h3>
-
-                        <p>
-                            <?= escape($product['description']) ?>
-                        </p>
-
-                        <p class="price">
-                            RM <?= number_format(
-                                (float) $product['price'], 2
-                            ) ?>
-                        </p>
-
-                        <p class="stock">
-                            Stock:
-                            <?= (int) $product['stock'] ?>
-                        </p>
-
-                        <a
-                            href="catalogue_details.php?id=<?= (int) $product['product_id'] ?>"
-                            class="btn">
-                            View Details
-                        </a>
-
-                    </div>
-
-                </article>
-
-            <?php endforeach; ?>
-
-        </div>
-
-    <?php endif; ?>
-
-    <div class="view-all">
-        <a href="catalogue_products.php" class="btn">
-            View All Products
-        </a>
+    <div class="catalogue-error">
+        <?= e($error) ?>
     </div>
 
-</main>
+<?php elseif (empty($products)): ?>
 
-<footer>
-    &copy; <?= date('Y') ?> RasaKitak Hub.
-    All rights reserved.
-</footer>
+    <p>No products available at the moment.</p>
+
+<?php else: ?>
+
+    <div class="catalogue-grid">
+
+        <?php foreach ($products as $product): ?>
+
+            <article class="catalogue-card">
+
+                <?php if (validCatalogueImage($product['image'])): ?>
+
+                    <img
+                        class="catalogue-image"
+                        src="<?= e($product['image']) ?>"
+                        alt="<?= e($product['name']) ?>"
+                        loading="lazy"
+                    >
+
+                <?php else: ?>
+
+                    <div class="catalogue-placeholder">
+                        No Image Available
+                    </div>
+
+                <?php endif; ?>
+
+                <div class="catalogue-content">
+
+                    <span class="catalogue-category">
+                        <?= e($product['category_name']) ?>
+                    </span>
+
+                    <h3><?= e($product['name']) ?></h3>
+
+                    <p>
+                        <?= e($product['description']) ?>
+                    </p>
+
+                    <div class="catalogue-price">
+                        RM <?= number_format(
+                            (float) $product['price'], 2
+                        ) ?>
+                    </div>
+
+                    <a class="btn"
+                       href="catalogue_details.php?id=<?= (int) $product['product_id'] ?>">
+                        View Details
+                    </a>
+
+                </div>
+
+            </article>
+
+        <?php endforeach; ?>
+
+    </div>
+
+<?php endif; ?>
+
+<div class="catalogue-actions">
+
+    <a class="btn" href="catalogue_products.php">
+        View All Products
+    </a>
+
+</div>
+
+<?php include __DIR__ . '/includes/footer.php'; ?>
 
 </body>
 </html>

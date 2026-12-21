@@ -1,14 +1,9 @@
+
 <?php
+require_once __DIR__ . '/includes/security.php';
+
 $product = null;
 $error = '';
-
-function escape($value) {
-    return htmlspecialchars(
-        (string) $value,
-        ENT_QUOTES,
-        'UTF-8'
-    );
-}
 
 function validImage($image) {
     return is_string($image)
@@ -73,9 +68,9 @@ if ($productId === false) {
             $error = 'Product not found or unavailable.';
         }
 
-    } catch (Throwable $e) {
+    } catch (Throwable $ex) {
 
-        error_log($e->getMessage());
+        error_log($ex->getMessage());
 
         http_response_code(500);
 
@@ -87,175 +82,200 @@ if ($productId === false) {
 <!DOCTYPE html>
 <html lang="en">
 <head>
+
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
 
 <title>
     <?= $product
-        ? escape($product['name'])
+        ? e($product['name'])
         : 'Product Details' ?>
     | RasaKitak Hub
 </title>
 
+<link rel="stylesheet"
+      href="/rasakitak-hub/public/css/style.css">
+
 <style>
-* { box-sizing: border-box; }
 
-body {
-    margin: 0;
-    font-family: Arial, sans-serif;
-    background: #faf7f2;
-    color: #26352c;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-}
-
-nav {
-    background: #214e34;
-    color: white;
-    padding: 20px 6%;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 15px;
-}
-
-.logo {
-    font-size: 25px;
-    font-weight: bold;
-}
-
-nav a {
-    color: white;
-    text-decoration: none;
-    margin-right: 15px;
-}
-
-.container {
-    width: 100%;
+main {
     max-width: 1100px;
-    margin: auto;
-    padding: 40px 20px;
-    flex: 1;
+    padding: 32px 20px;
 }
 
 .breadcrumb {
     margin-bottom: 25px;
     font-size: 14px;
-    color: #65736a;
+    color: var(--dark);
+    overflow-wrap: anywhere;
 }
 
 .breadcrumb a {
-    color: #214e34;
+    color: var(--red);
     text-decoration: none;
 }
 
+.breadcrumb a:hover {
+    text-decoration: underline;
+}
+
 .product-details {
-    background: white;
-    border-radius: 15px;
+    background: var(--card);
+    border-radius: 20px;
     padding: 30px;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns:
+        minmax(0, 1fr) minmax(0, 1fr);
     gap: 35px;
-    box-shadow: 0 3px 12px #00000012;
+    border-top: 6px solid var(--red);
+    border-bottom: 6px solid var(--gold);
+    box-shadow: 0 8px 24px #5c1a1b1f;
 }
 
 .product-image {
     width: 100%;
     height: 380px;
     object-fit: contain;
-    background: #faf7f2;
-    border-radius: 12px;
+    background: var(--bg);
+    border-radius: 14px;
     display: block;
 }
 
 .placeholder {
     min-height: 350px;
-    background: #e3eadf;
-    border-radius: 12px;
+    background: #f3e5ce;
+    border-radius: 14px;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #526758;
+    color: var(--dark);
+}
+
+.product-info {
+    min-width: 0;
 }
 
 .category {
-    color: #65736a;
-    font-size: 14px;
+    display: inline-block;
+    background: var(--gold);
+    color: var(--dark);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    max-width: 100%;
 }
 
-h1 {
+.product-info h1 {
+    font-family: Georgia, serif;
+    color: var(--dark);
     font-size: 36px;
     margin: 15px 0;
+    text-align: left;
     overflow-wrap: anywhere;
 }
 
 .price {
     font-size: 32px;
     font-weight: bold;
-    color: #214e34;
+    color: var(--red);
     margin: 20px 0;
 }
 
 .description {
     line-height: 1.8;
-    color: #526758;
+    color: var(--ink);
     overflow-wrap: anywhere;
+}
+
+.product-info h3 {
+    color: var(--dark);
+    margin-bottom: 10px;
 }
 
 .in-stock {
     display: inline-block;
-    background: #e3eadf;
-    color: #214e34;
+    background: #e3f3e5;
+    color: #216b35;
     padding: 8px 15px;
-    border-radius: 6px;
+    border-radius: 20px;
     font-weight: bold;
+    font-size: 14px;
 }
 
 .out-stock {
     display: inline-block;
-    background: #ffe4e4;
+    background: #fdeaea;
     color: #a00000;
     padding: 8px 15px;
-    border-radius: 6px;
+    border-radius: 20px;
     font-weight: bold;
+    font-size: 14px;
 }
 
-.btn {
-    display: inline-block;
-    background: #214e34;
-    color: white;
-    padding: 13px 22px;
-    border-radius: 8px;
-    text-decoration: none;
-    margin-top: 20px;
+.quantity {
+    color: var(--ink);
+    margin: 16px 0;
 }
 
-.btn:hover {
-    background: #163a26;
+hr {
+    border: none;
+    border-top: 1px solid #e6d8c3;
+    margin: 24px 0;
+}
+
+.product-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 25px;
+}
+
+.product-actions .btn {
+    text-align: center;
+}
+
+.secondary-btn {
+    background: var(--gold);
+    color: var(--ink);
+}
+
+.secondary-btn:hover {
+    background: #e6b200;
+    color: var(--ink);
 }
 
 .error {
-    background: #ffe4e4;
-    color: #a00000;
-    padding: 25px;
-    border-radius: 10px;
+    background: #fdeaea;
+    color: var(--dark);
+    padding: 30px;
+    border-radius: 14px;
     text-align: center;
+    border-top: 5px solid var(--red);
 }
 
-footer {
-    background: #214e34;
-    color: white;
-    text-align: center;
-    padding: 25px;
+.error h2 {
+    font-family: Georgia, serif;
+    color: var(--dark);
+}
+
+.error .btn {
+    margin-top: 15px;
 }
 
 @media (max-width: 700px) {
 
+    main {
+        padding: 20px 15px;
+    }
+
     .product-details {
         grid-template-columns: 1fr;
         padding: 20px;
+        gap: 20px;
     }
 
     .product-image {
@@ -266,144 +286,180 @@ footer {
         min-height: 230px;
     }
 
-    h1 {
+    .product-info h1 {
         font-size: 28px;
     }
+
+    .price {
+        font-size: 28px;
+    }
+
+    .product-actions {
+        flex-direction: column;
+    }
+
+    .product-actions .btn {
+        width: 100%;
+    }
 }
+
 </style>
+
 </head>
 
 <body>
 
-<nav>
+<?php include __DIR__ . '/includes/header.php'; ?>
 
-    <div class="logo">RasaKitak Hub</div>
+<div class="breadcrumb">
 
-    <div>
-        <a href="catalogue_home.php">Home</a>
-        <a href="catalogue_products.php">Products</a>
-        <a href="login.php">Login</a>
-        <a href="register.php">Register</a>
+    <a href="catalogue_home.php">
+        Catalogue Home
+    </a>
+
+    &gt;
+
+    <a href="catalogue_products.php">
+        Products
+    </a>
+
+    &gt; Product Details
+
+</div>
+
+<?php if ($error !== ''): ?>
+
+    <div class="error">
+
+        <h2>Unable to Display Product</h2>
+
+        <p><?= e($error) ?></p>
+
+        <a href="catalogue_products.php"
+           class="btn">
+
+            Back to Products
+
+        </a>
+
     </div>
 
-</nav>
+<?php elseif ($product): ?>
 
-<main class="container">
+    <section class="product-details">
 
-    <div class="breadcrumb">
-
-        <a href="catalogue_home.php">Home</a>
-
-        &gt;
-
-        <a href="catalogue_products.php">Products</a>
-
-        &gt; Product Details
-
-    </div>
-
-    <?php if ($error): ?>
-
-        <div class="error">
-
-            <h2>Unable to Display Product</h2>
-
-            <p><?= escape($error) ?></p>
-
-            <a href="catalogue_products.php" class="btn">
-                Back to Products
-            </a>
-
-        </div>
-
-    <?php elseif ($product): ?>
-
-        <section class="product-details">
+        <div class="product-media">
 
             <?php if (validImage($product['image'])): ?>
 
                 <img
                     class="product-image"
-                    src="<?= escape($product['image']) ?>"
-                    alt="<?= escape($product['name']) ?>">
+                    src="<?= e($product['image']) ?>"
+                    alt="<?= e($product['name']) ?>"
+                >
 
             <?php else: ?>
 
                 <div class="placeholder">
-                    Product Image
+
+                    No Image Available
+
                 </div>
 
             <?php endif; ?>
 
-            <div>
+        </div>
 
-                <span class="category">
-                    <?= escape($product['category_name']) ?>
+        <div class="product-info">
+
+            <span class="category">
+
+                <?= e($product['category_name']) ?>
+
+            </span>
+
+            <h1>
+
+                <?= e($product['name']) ?>
+
+            </h1>
+
+            <p class="price">
+
+                RM <?= number_format(
+                    (float) $product['price'],
+                    2
+                ) ?>
+
+            </p>
+
+            <?php if ((int) $product['stock'] > 0): ?>
+
+                <span class="in-stock">
+
+                    In Stock
+
                 </span>
 
-                <h1>
-                    <?= escape($product['name']) ?>
-                </h1>
+            <?php else: ?>
 
-                <p class="price">
+                <span class="out-stock">
 
-                    RM <?= number_format(
-                        (float) $product['price'],
-                        2
-                    ) ?>
+                    Out of Stock
 
-                </p>
+                </span>
 
-                <?php if ((int) $product['stock'] > 0): ?>
+            <?php endif; ?>
 
-                    <span class="in-stock">
-                        In Stock
-                    </span>
+            <p class="quantity">
 
-                <?php else: ?>
+                Available Quantity:
 
-                    <span class="out-stock">
-                        Out of Stock
-                    </span>
+                <strong>
 
-                <?php endif; ?>
+                    <?= (int) $product['stock'] ?>
 
-                <p>
-                    Available Quantity:
+                </strong>
 
-                    <strong>
-                        <?= (int) $product['stock'] ?>
-                    </strong>
-                </p>
+            </p>
 
-                <hr>
+            <hr>
 
-                <h3>Product Description</h3>
+            <h3>Product Description</h3>
 
-                <p class="description">
+            <p class="description">
 
-                    <?= nl2br(
-                        escape($product['description'])
-                    ) ?>
+                <?= nl2br(
+                    e($product['description'])
+                ) ?>
 
-                </p>
+            </p>
 
-                <a href="catalogue_products.php" class="btn">
+            <div class="product-actions">
+
+                <a href="catalogue_products.php"
+                   class="btn">
+
                     Back to Products
+
+                </a>
+
+                <a href="catalogue_home.php"
+                   class="btn secondary-btn">
+
+                    Catalogue Home
+
                 </a>
 
             </div>
 
-        </section>
+        </div>
 
-    <?php endif; ?>
+    </section>
 
-</main>
+<?php endif; ?>
 
-<footer>
-    &copy; <?= date('Y') ?> RasaKitak Hub.
-    All rights reserved.
-</footer>
+<?php include __DIR__ . '/includes/footer.php'; ?>
 
 </body>
 </html>
