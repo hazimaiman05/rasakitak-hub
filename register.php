@@ -76,5 +76,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <p><label>Confirm password<br><input type="password" name="confirm" required></label></p>
     <button>Register</button>
 </form>
+<script src="public/js/register.js"></script>
 </body>
 </html>
