@@ -19,8 +19,9 @@ $user = $stmt->fetch();
 <!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Become a seller</title></head>
+<title>Become a seller</title><link rel="stylesheet" href="/rasakitak-hub/public/css/style.css"></head>
 <body>
+<?php include __DIR__ . '/../includes/header.php'; ?>
 <h1>Become a seller</h1>
 <?php if ($user['role'] === 'seller'): ?>
     <p>You are approved. Log out and log in again to use seller pages.</p>
@@ -34,5 +35,6 @@ $user = $stmt->fetch();
     </form>
 <?php endif; ?>
 <p><a href="../account.php">Back to my account</a></p>
+<?php include __DIR__ . '/../includes/footer.php'; ?>
 </body>
 </html>

@@ -47,8 +47,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Edit profile - RasaKitak Hub</title></head>
+<title>Edit profile - RasaKitak Hub</title><link rel="stylesheet" href="/rasakitak-hub/public/css/style.css"></head>
 <body>
+<?php include __DIR__ . '/includes/header.php'; ?>
 <h1>Edit profile</h1>
 <?php if (isset($_GET['saved'])): ?><p>Profile saved.</p><?php endif; ?>
 <?php foreach ($errors as $error): ?><p style="color:red"><?= e($error) ?></p><?php endforeach; ?>
@@ -66,5 +67,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </form>
 <p><a href="account.php">Back to my account</a></p>
 <script src="public/js/register.js"></script>
+<?php include __DIR__ . '/includes/footer.php'; ?>
 </body>
 </html>

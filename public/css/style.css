@@ -1,0 +1,26 @@
+:root{--red:#c8242c;--dark:#5c1a1b;--gold:#ffc600;--ink:#2a2829;--bg:#fff8ec;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;min-height:100vh;display:flex;flex-direction:column}
+a{color:var(--red);font-weight:600}
+.top{background:var(--red);border-bottom:6px solid var(--gold);padding:10px 5%;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+.brand{display:flex;gap:10px;align-items:center;font:700 1.6rem Georgia,serif;color:var(--gold);text-decoration:none}
+.brand img{width:48px}.brand span span{color:#fff}
+.top nav a{color:#fff;text-decoration:none;margin-left:18px}.top nav a:hover{color:var(--gold)}
+main{flex:1;width:100%;max-width:960px;margin:0 auto;padding:32px 20px}
+h1{font-family:Georgia,serif;color:var(--dark);text-align:center}
+form{background:var(--card);max-width:460px;margin:0 auto 16px;padding:24px;border-radius:14px;box-shadow:0 8px 24px #5c1a1b1f;border-top:6px solid var(--red)}
+label{font-weight:600}
+input,select{width:100%;padding:11px;margin-top:4px;border:1px solid #d8c9b4;border-radius:8px;font:inherit}
+input:focus,select:focus{outline:3px solid var(--gold);border-color:var(--red)}
+button,.btn{display:inline-block;background:var(--red);color:#fff;border:0;border-radius:30px;padding:11px 28px;font:600 1rem inherit;cursor:pointer;text-decoration:none;transition:.2s}
+button:hover,.btn:hover{background:var(--dark);transform:translateY(-2px)}
+main>p{text-align:center}
+p[style]{background:#fdeaea;max-width:460px;margin:8px auto;padding:10px;border-radius:8px}
+p[style]:empty{display:none}
+.hero{background:var(--red);color:#fff;border-radius:20px;padding:24px;text-align:center}
+.hero img{max-width:min(100%,380px)}
+.hero .btn{background:var(--gold);color:var(--ink);margin:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px}
+.tile{background:var(--card);border-radius:14px;padding:20px;text-align:center;border-bottom:6px solid var(--gold);box-shadow:0 6px 18px #5c1a1b1a;transition:.2s}
+.tile:hover{transform:translateY(-5px)}.tile b{display:block;font-size:2.2rem}
+footer{background:var(--ink);color:#fff;text-align:center;padding:18px}
