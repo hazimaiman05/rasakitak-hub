@@ -32,7 +32,21 @@ function require_login(...$roles) {
         header('Location: /rasakitak-hub/login.php');
         exit;
     }
-    if ($roles && !in_array($_SESSION['role'], $roles, true)) {
+
+    // Read the current role, in case an admin changed it
+    require __DIR__ . '/db.php';
+    $stmt = $pdo->prepare('SELECT role FROM users WHERE user_id = ?');
+    $stmt->execute([$_SESSION['user_id']]);
+    $role = $stmt->fetchColumn();
+
+    if ($role === false) { // account no longer exists
+        session_destroy();
+        header('Location: /rasakitak-hub/login.php');
+        exit;
+    }
+    $_SESSION['role'] = $role;
+
+    if ($roles && !in_array($role, $roles, true)) {
         http_response_code(403);
         exit('Access denied.');
     }
