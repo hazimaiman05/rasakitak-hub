@@ -1,0 +1,177 @@
+.orders-container {
+    max-width: 1100px;
+    margin: 30px auto;
+    padding: 15px;
+    color: #5c1a1b;
+}
+
+.orders-container h1 {
+    text-align: center;
+    color: #5c1a1b;
+    margin-bottom: 15px;
+}
+
+.orders-intro {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.orders-card {
+    background: #fff;
+    border-radius: 15px;
+    border-top: 5px solid #c8242c;
+    border-bottom: 4px solid #ffc600;
+    padding: 25px;
+    margin-bottom: 22px;
+    box-shadow: 0 5px 18px rgba(0, 0, 0, 0.08);
+}
+
+.orders-card h2 {
+    color: #5c1a1b;
+    margin-top: 0;
+}
+
+.orders-empty {
+    text-align: center;
+    padding: 50px 20px;
+}
+
+.order-list-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.order-status {
+    display: inline-block;
+    padding: 7px 15px;
+    background: #fff0c2;
+    color: #5c1a1b;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.order-price {
+    font-size: 22px;
+    font-weight: bold;
+    color: #c8242c;
+}
+
+.order-btn {
+    display: inline-block;
+    padding: 12px 24px;
+    background: #c8242c;
+    color: white;
+    border: none;
+    border-radius: 25px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: bold;
+    text-align: center;
+    cursor: pointer;
+}
+
+.order-btn:hover {
+    background: #a71920;
+    color: white;
+}
+
+.order-table-wrapper {
+    overflow-x: auto;
+    margin: 20px 0;
+}
+
+.order-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 450px;
+}
+
+.order-table th {
+    background: #c8242c;
+    color: white;
+    text-align: left;
+    padding: 12px;
+}
+
+.order-table td {
+    padding: 12px;
+    border-bottom: 1px solid #eee;
+}
+
+.order-table tbody tr:nth-child(even) {
+    background: #fff8ec;
+}
+
+.receipt-card {
+    max-width: 800px;
+    margin: 20px auto;
+}
+
+.receipt-heading {
+    text-align: center;
+}
+
+.receipt-actions {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+
+    .orders-container {
+        padding: 10px;
+        margin: 15px auto;
+    }
+
+    .orders-card {
+        padding: 18px;
+    }
+
+    .order-list-item {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .order-btn {
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .order-price {
+        font-size: 19px;
+    }
+}
+
+@media print {
+
+    header,
+    nav,
+    footer,
+    .receipt-actions {
+        display: none !important;
+    }
+
+    body {
+        background: white !important;
+    }
+
+    .receipt-card {
+        box-shadow: none;
+        border: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .order-table-wrapper {
+        overflow: visible;
+    }
+
+    .order-table {
+        min-width: 0;
+    }
+}

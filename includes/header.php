@@ -20,6 +20,19 @@
             Products
         </a>
 
+        <a href="/rasakitak-hub/cart.php">Cart</a>
+
+<?php if (
+    !empty($_SESSION['user_id']) &&
+    ($_SESSION['role'] ?? '') === 'member'
+): ?>
+
+    <a href="/rasakitak-hub/order_history.php">
+        My Orders
+    </a>
+
+<?php endif; ?>
+
         <?php if (!empty($_SESSION['user_id'])): ?>
 
             <a href="/rasakitak-hub/account.php">
